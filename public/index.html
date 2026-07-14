@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrashTrack - Smart Waste Management</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <h1>TrashTrack - Smart Waste Management</h1>
+    </header>
+
+    <main>
+        <!-- Report Waste Button -->
+        <button id="reportWasteBtn">🚨 Report Waste</button>
+
+        <!--  CLASSIFICATION Button -->
+        <button onclick="window.location.href='http://localhost:8000/'">Classification</button>
+
+        <!-- Waste Report Form (Popup Modal) -->
+        <div id="reportModal" class="modal">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <h2>Report Waste Issue</h2>
+                <label for="binNumber">Bin Number:</label>
+                <input type="number" id="binNumber" required>
+                
+                <label for="problemDescription">Problem Description:</label>
+                <textarea id="problemDescription" required></textarea>
+                
+                <button id="submitReport">Submit</button>
+            </div>
+        </div>
+
+        <!-- Bin Status Section -->
+        <section id="bin-status">
+            <h2>Real-time Bin Monitoring</h2>
+            <div class="bins">
+                <div class="bin" id="bin1">
+                    <h3>Bin 1</h3>
+                    <div class="status-bar"><div class="fill" id="bin1-fill"></div></div>
+                    <p id="bin1-status">Loading...</p>
+                </div>
+                <div class="bin" id="bin2">
+                    <h3>Bin 2</h3>
+                    <div class="status-bar"><div class="fill" id="bin2-fill"></div></div>
+                    <p id="bin2-status">Loading...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Waste Classification Section
+        <section id="waste-classification">
+            <h2>Classify Waste</h2>
+            <input type="text" id="wasteInput" placeholder="Enter waste type...">
+            <button id="classifyWasteBtn">Classify</button>
+            <p id="classificationResult"></p>
+        </section> -->
+
+        <!-- Waste Analytics Chart -->
+        <!-- <section id="analytics">
+            <h2>Waste Analytics</h2>
+            <canvas id="binChart"></canvas>
+        </section> -->
+    </main>
+</body>
+</html>

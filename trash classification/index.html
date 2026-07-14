@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waste Recognition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #4CAF50, #2E7D32);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            width: 350px;
+        }
+        h1 {
+            font-size: 22px;
+            color: #2E7D32;
+            margin-bottom: 10px;
+        }
+        input {
+            display: none;
+        }
+        label, button {
+            display: block;
+            background: #4CAF50;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        label:hover, button:hover {
+            background: #388E3C;
+        }
+        .preview-container {
+            margin: 10px 0;
+            display: flex;
+            justify-content: center;
+            flex-direction: column;
+        }
+        img, video {
+            max-width: 100%;
+            border-radius: 10px;
+            border: 2px solid #4CAF50;
+        }
+        video {
+            display: none;
+        }
+        button {
+            width: 100%;
+            border: none;
+        }
+        #result {
+            margin-top: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            min-height: 30px;
+        }
+        .loader {
+            width: 35px;
+            height: 35px;
+            border: 4px solid #ccc;
+            border-top: 4px solid #4CAF50;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+            margin: 10px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>WASTE CLASSIFICATION </h1>
+        <label for="imageUpload">Upload Image</label>
+        <input type="file" id="imageUpload" accept="image/*">
+        <button onclick="startWebcam()">Use Webcam</button>
+        <div class="preview-container">
+            <img id="image-preview">
+            <video id="webcam" autoplay playsinline width="200" height="200"></video>
+        </div>
+        <button onclick="classifyImage()">Classify</button>
+        <div class="loader"></div>
+        <div id="result"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    
+    <script>
+        const modelURL = "my_model/model.json";
+        const metadataURL = "my_model/metadata.json";
+        let model, webcamStream, currentSource;
+
+        // Load the model
+        async function loadModel() {
+            try {
+                model = await tmImage.load(modelURL, metadataURL);
+                console.log("✅ Model loaded successfully");
+            } catch (error) {
+                console.error("❌ Error loading model:", error);
+                document.getElementById("result").innerHTML = "⚠️ Error loading model!";
+            }
+        }
+
+        // Load model when page loads
+        loadModel();
+
+        // Handle image preview
+        document.getElementById("imageUpload").addEventListener("change", function (event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            stopWebcam(); // Stop webcam if active
+            const img = document.getElementById("image-preview");
+            img.src = URL.createObjectURL(file);
+            img.style.display = "block";
+            document.getElementById("webcam").style.display = "none";
+            currentSource = img;
+        });
+
+        // Start Webcam
+        function startWebcam() {
+            stopWebcam(); // Reset before starting new stream
+            const video = document.getElementById("webcam");
+            video.style.display = "block";
+            document.getElementById("image-preview").style.display = "none";
+
+            navigator.mediaDevices.getUserMedia({ video: true })
+                .then(stream => {
+                    webcamStream = stream;
+                    video.srcObject = stream;
+                    currentSource = video;
+                })
+                .catch(error => {
+                    console.error("❌ Webcam access denied:", error);
+                    document.getElementById("result").innerHTML = "⚠️ Unable to access webcam!";
+                });
+        }
+
+        // Stop Webcam
+        function stopWebcam() {
+            if (webcamStream) {
+                let tracks = webcamStream.getTracks();
+                tracks.forEach(track => track.stop());
+                webcamStream = null;
+            }
+            document.getElementById("webcam").style.display = "none";
+        }
+
+        // Classify Image
+        async function classifyImage() {
+            if (!model) {
+                document.getElementById("result").innerHTML = "⚠️ Model not loaded!";
+                return;
+            }
+
+            if (!currentSource) {
+                document.getElementById("result").innerHTML = "⚠️ Please upload an image or use the webcam!";
+                return;
+            }
+
+            document.querySelector(".loader").style.display = "block";
+            document.getElementById("result").innerHTML = "";
+
+            const imageElement = document.createElement("img");
+            imageElement.src = currentSource.tagName === "VIDEO" ? captureFromWebcam() : currentSource.src;
+
+            imageElement.onload = async () => {
+                const prediction = await model.predict(imageElement);
+                prediction.sort((a, b) => b.probability - a.probability);
+                const bestMatch = prediction[0];
+
+                document.querySelector(".loader").style.display = "none";
+                document.getElementById("result").innerHTML = `🌱 <strong>${bestMatch.className}</strong> (${(bestMatch.probability * 100).toFixed(2)}%)`;
+            };
+        }
+
+        // Capture image from webcam
+        function captureFromWebcam() {
+            const video = document.getElementById("webcam");
+            const canvas = document.createElement("canvas");
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL();
+        }
+    </script>
+</body>
+</html>
